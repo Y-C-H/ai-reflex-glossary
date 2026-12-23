@@ -9,7 +9,7 @@ on:
       - main
 
 permissions:
-  contents: read
+  contents: write  # 빈 커밋을 푸시하기 위해 read에서 write로 변경
   pages: write
   id-token: write
 
@@ -52,3 +52,14 @@ jobs:
       - name: Deploy glossary
         id: deployment
         uses: actions/deploy-pages@v4
+
+      # 매월 1일마다 빈 커밋을 남겨 60일 무활동 비활성화 방지
+      - name: Keep workflow active
+        if: github.event_name == 'schedule' && endsWith(github.event.schedule, '*')
+        run: |
+          if [ "$(date +%d)" = "01" ]; then
+            git config --local user.email "github-actions[bot]@https://github.com"
+            git config --local user.name "github-actions[bot]"
+            git commit --allow-empty -m "chore: keep workflow active"
+            git push
+          fi
